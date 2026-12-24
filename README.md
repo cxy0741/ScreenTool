@@ -4,7 +4,7 @@ HyperOS 截屏（`com.miui.screenshot`）编码调优的 LSPosed 模块。
 
 **一句话**：把系统截屏默认的 JPEG 换成 PNG，拿到真正逐像素无损的截图；附带可选的广色域 ICC 与 16bit 容器输出。
 
-当前版本 **v1.3**，适配 `com.miui.screenshot` `1.6.3.x`（本文按 `RELEASE-1.6.3.47-11051508` 分析）。
+当前版本 **v1.3**，适配 `com.miui.screenshot` `1.6.3.x`，已在 HyperOS 4.0.5（Android 17）上实测通过。
 
 ## 背景
 
@@ -31,6 +31,32 @@ quality 100 不等于无损——JPEG 的 DCT 量化和色度抽样是算法级�
 - HyperOS / MIUI，系统应用 `com.miui.screenshot` 版本 `1.6.3.x`
 - 已 root + LSPosed
 - 目标 App 是平台签名的系统应用，改包重签会掉权限，所以只能走 hook
+
+## 测试环境
+
+本模块只在下面这一台机器上实测过，其它机型/系统版本的表现请自行验证：
+
+| 项目 | 值 |
+|---|---|
+| 机型 | REDMI K80（认证型号 24117RK2CC） |
+| SoC | 第三代骁龙 8，八核，最高 3.3 GHz |
+| 内存 | 16 GB |
+| 屏幕 | 3200 × 1440，6.67 英寸 |
+| 电池 | 6550 mAh (typ) |
+| 系统 | HyperOS 4.0.5.0.XOKCNXM.D02 |
+| Android | 17（安全更新 2026-11-01） |
+| 目标应用 | `com.miui.screenshot` `RELEASE-1.6.3.47-11051508`（versionCode `10603047`，minSdk 34 / targetSdk 36） |
+| 框架 | LSPosed，作用域仅勾 `com.miui.screenshot` |
+| 模块版本 | ScreenTool 1.3（versionCode 4） |
+
+实测结果（3200 × 1440 全屏截图，`screen_encode_png=1`）：
+
+| 画面 | 输出 | 体积 |
+|---|---|---|
+| 游戏结算画面（满屏胶片颗粒） | PNG，8bit RGB | 4.71 MB |
+| 段位界面（大片平滑渐变） | PNG，8bit RGB | 1.57 MB |
+
+两张的容积差只取决于画面复杂度，与质量无关——PNG 是无损的，不存在“压得小还一样清楚”。同样内容走 JPEG q100 大约 0.5 MB。
 
 ## 安装
 
@@ -67,6 +93,8 @@ su -c "xxd -s 24 -l 1 <上面的文件>"   # 08 = 8bit/通道，10 = 16bit/通�
 ```
 
 开了日志就在 LSPosed 日志里搜 `scr`，正常应看到 `scr ready com.miui.screenshot`。
+
+> 聊天工具里直接发原图会被客户端转码（实测 PNG 原件 4.71 MB 传到对方只剩 1.2 MB 的有损 WebP），要看真实格式就把文件打 zip 再发，或者直接报文件名后缀 + 体积。
 
 ## 实现
 
@@ -125,7 +153,7 @@ bash build.sh
 
 ## 更新记录
 
-- **v1.3** — 作用域声明双写（`assets/xposedscope` + `res/values/arrays.xml`），兼容只认 meta-data 写法的 LSPosed 版本；构建脚本支持资源编译；README 补安装与验证流程
+- **v1.3** — 作用域声明双写（`assets/xposedscope` + `res/values/arrays.xml`），兼容只认 meta-data 写法的 LSPosed 版本；构建脚本支持资源编译；README 补安装与验证流程；补实测环境（REDMI K80 / HyperOS 4.0.5 / Android 17）
 - **v1.2** — 新增 `assets/xposedscope`，作用域页“推荐应用”可直接列出截屏
 - **v1.1** — 隐藏性加固：包名 `com.screen.encode`、入口类 `Init`、日志默认关闭、设置键中性化、中性签名 DN、dex 去调试信息、精简 meta-data，并对成品 APK 做指纹体检
 - **v1.0** — 首版：PNG 无损 + 可选 RGBA_F16 / 广色域
