@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - .github/workflows/release.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -33,8 +34,6 @@ jobs:
           签名：CN=Screen Encode（中性 DN，后续版本覆盖安装不会冲突）
           SHA-256: ed374da63fbe459d7bd810f1ecf8201ee3a6b481a868a2cd7f88c27a4742d484
           EOF
-          if gh release view v1.3 > /dev/null 2>&1; then
-            echo "release v1.3 已存在，跳过"
-          else
-            gh release create v1.3 ScreenTool.apk --title "v1.3" --notes-file notes.md
-          fi
+          gh release view v1.3 --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            && echo "release v1.3 已存在，跳过" \
+            || gh release create v1.3 ScreenTool.apk --repo "$GITHUB_REPOSITORY" --title "v1.3" --notes-file notes.md
