@@ -136,6 +136,10 @@ bash build.sh
 - **v1.1** — 隐藏性加固：包名 `com.screen.encode`、入口类 `Init`、日志默认关闭、设置键中性化、中性签名 DN、dex 去调试信息、精简 meta-data，并对成品 APK 做指纹体检
 - **v1.0** — 首版：PNG 无损 + 可选 RGBA_F16 / 广色域
 
+## 声明
+
+本项目的代码由 AI 辅助生成，作者已逐行审查、编译并在真机上验证过功能（见“测试环境”）。模块做了什么、hook 了哪些方法，都在“实现”一节里写清楚了，可以对着 smali 自行核对。
+
 ## License
 
 **PolyForm Noncommercial License 1.0.0**，全文见 [LICENSE](LICENSE)。
