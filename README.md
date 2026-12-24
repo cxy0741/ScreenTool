@@ -4,6 +4,8 @@ HyperOS 截屏（`com.miui.screenshot`）编码调优的 LSPosed 模块。
 
 **一句话**：把系统截屏默认的 JPEG 换成 PNG，拿到真正逐像素无损的截图；附带可选的广色域 ICC 与 16bit 容器输出。
 
+当前版本 **v1.3**，适配 `com.miui.screenshot` `1.6.3.x`（本文按 `RELEASE-1.6.3.47-11051508` 分析）。
+
 ## 背景
 
 HyperOS 自带截屏保存走 JPEG：
@@ -11,7 +13,7 @@ HyperOS 自带截屏保存走 JPEG：
 - `com.miui.screenshot.B#c2()` 构造保存任务时写死 `Bitmap.CompressFormat.JPEG`；
 - 真正落盘的 `h1.g$a#j()` 里 quality 是 `0x64`（100）。
 
-quality 100 不等于无损——JPEG 的 DCT 量化和色度抽样是算法级的损失，截图里的文字、细线边缘一定会发糊、出彩色噪点。
+quality 100 不等于无损——JPEG 的 DCT 量化和色度抽样是算法级损失，截图里的文字、细线边缘一定会发糊、出彩色噪点。
 
 本模块把这条链路改成 PNG：文件名模板同步变成 `Screenshot_%s_%s.png`，MediaStore 的 MIME 也一起对齐，不会出现“PNG 内容 + jpg 后缀”。
 
@@ -26,16 +28,22 @@ quality 100 不等于无损——JPEG 的 DCT 量化和色度抽样是算法级�
 
 ## 要求
 
-- HyperOS / MIUI，系统应用 `com.miui.screenshot` 版本 `1.6.3.x`（本文按 `RELEASE-1.6.3.47-11051508` 分析）
+- HyperOS / MIUI，系统应用 `com.miui.screenshot` 版本 `1.6.3.x`
 - 已 root + LSPosed
 - 目标 App 是平台签名的系统应用，改包重签会掉权限，所以只能走 hook
 
 ## 安装
 
-1. 安装自行编译出的 `ScreenTool.apk`；
+自己编译出 `ScreenTool.apk`（仓库不提供已签名包，理由见“关于检测”），然后：
+
+1. 安装 APK；
 2. LSPosed 管理器 → 模块 → 启用「屏幕工具」；
-3. 作用域只勾 **截屏 / com.miui.screenshot**（在“显示系统应用”里）；
-4. `su -c "am force-stop com.miui.screenshot"` 或重启手机。
+3. 点开模块进入作用域：
+   - **推荐应用**标签里直接就有「截屏」（模块内置了 `xposedscope` 声明）；
+   - 没有的话切到 **所有应用** 标签 → 右上角菜单勾上 **显示系统应用** → 搜「截屏」或 `com.miui.screenshot`；
+4. 勾上后 `su -c "am force-stop com.miui.screenshot"` 或重启手机。
+
+> 覆盖安装后若作用域页还是老样子，是 LSPosed 管理器缓存，`su -c "am force-stop org.lsposed.manager"` 再打开。
 
 > 作用域只留这一个系统应用，模块不会被注入到任何第三方 App，运行期对其它应用零存在感。
 
@@ -58,6 +66,8 @@ su -c "ls -t /sdcard/Pictures/Screenshots/*.png | head -1"
 su -c "xxd -s 24 -l 1 <上面的文件>"   # 08 = 8bit/通道，10 = 16bit/通道
 ```
 
+开了日志就在 LSPosed 日志里搜 `scr`，正常应看到 `scr ready com.miui.screenshot`。
+
 ## 实现
 
 | Hook | 目标 | 作用 |
@@ -66,13 +76,25 @@ su -c "xxd -s 24 -l 1 <上面的文件>"   # 08 = 8bit/通道，10 = 16bit/通�
 | 2 | `com.miui.screenshot.b0` 所有含 `CompressFormat` 参数的构造器 | 格式换 PNG，`e0` 的文件名模板与 MIME 随之对齐 |
 | 3 | `core.util.widecolor.DisplayEnvironmentReader#readWideColorSettingEnabled`（private） | 可选：强制宽色域判定通过，保存时带 DCI-P3 / BT2020 的 iCCP |
 
-`b0` 是保存数据对象（字段 `b`=Bitmap、`e`=CompressFormat），`e0`（`AsyncTask`）负责取名和写盘，落盘在 `h1.g$a#j()`：JPEG 分支会先写 EXIF + ICC 再 compress，PNG 分支直接 compress。因此只改格式不需要碰写盘逻辑。
+`b0` 是保存数据对象（字段 `b`=Bitmap、`e`=CompressFormat），`e0`（`AsyncTask`）负责取名和写盘，落盘在 `h1.g$a#j()`：JPEG 分支先写 EXIF + ICC 再 compress，PNG 分支直接 compress。因此只改格式不需要碰写盘逻辑。
 
-所有类名都用 `findClassIfExists` + 遍历构造器/方法的方式获取，版本不匹配时静默跳过，不会崩。
+所有类名用 `findClassIfExists` + 遍历构造器/方法获取，版本不匹配时静默跳过，不会崩。
+
+## 目录
+
+```
+├── AndroidManifest.xml           # 中性包名 com.screen.encode，只留必需 meta-data
+├── assets/xposed_init            # LSPosed 入口：com.screen.encode.Init
+├── assets/xposedscope            # 推荐作用域（纯文本写法）
+├── res/values/arrays.xml         # 推荐作用域（string-array 写法）
+├── src/com/screen/encode/Init.java
+├── stubs/                        # Xposed API 编译期桩，打包前剔除
+└── build.sh                      # aapt2 + javac + d8 + zipalign + apksigner
+```
 
 ## 编译
 
-无 Gradle，纯命令行（aapt2 + javac + d8 + zipalign + apksigner）：
+无 Gradle，纯命令行：
 
 ```bash
 export ANDROID_SDK=/path/to/android-sdk          # 需要 build-tools;34.0.0 与 platforms;android-34
@@ -81,8 +103,6 @@ bash build.sh
 ```
 
 产物 `ScreenTool.apk`。首次编译会自动生成 `keystore.jks`（中性 DN），**请用你自己的签名**替换。
-
-`stubs/` 下是 Xposed API 的编译期桩，打包前由脚本剔除，不会进 dex。
 
 ## 已知边界
 
@@ -99,7 +119,16 @@ bash build.sh
 2. `<meta-data android:name="xposedmodule">`（LSPosed 靠它识别模块）
 3. dex 中对 `de.robv.android.xposed.*` 的类型引用（入口类必须实现 `IXposedHookLoadPackage`）
 
+`xposedscope` 会额外多一行目标包名，但它只暴露本模块就是给截屏用的，不影响其它检测面。
+
 本项目已尽量收敛：无权限、无组件、不落文件、默认不打日志、键名与签名中性化。真要挡住“枚举已安装应用 + 扫 dex 特征”的检测，请配合 HMA 之类的应用列表隐藏工具，并把本模块从所有非目标应用的作用域里拿掉。
+
+## 更新记录
+
+- **v1.3** — 作用域声明双写（`assets/xposedscope` + `res/values/arrays.xml`），兼容只认 meta-data 写法的 LSPosed 版本；构建脚本支持资源编译；README 补安装与验证流程
+- **v1.2** — 新增 `assets/xposedscope`，作用域页“推荐应用”可直接列出截屏
+- **v1.1** — 隐藏性加固：包名 `com.screen.encode`、入口类 `Init`、日志默认关闭、设置键中性化、中性签名 DN、dex 去调试信息、精简 meta-data，并对成品 APK 做指纹体检
+- **v1.0** — 首版：PNG 无损 + 可选 RGBA_F16 / 广色域
 
 ## License
 
