@@ -61,8 +61,8 @@ products, open-source teams, or non-Excluded customer workloads).
 the Controlled Group (i) publicly releases unrestricted weights of the
 uncapped or gated model (or a substantially equivalent one) for public use
 and research. Nor is an entity excluded solely for: (ii) narrow safeguards
-strictly against unlawful acts, CSAM, non-invasive intimate imagery, CBRN
-weapons, or unauthorized active cyberattacks or malware, never as a
+strictly against unlawful acts, CSAM, non-consensual intimate imagery,
+CBRN weapons, or unauthorized active cyberattacks or malware, never as a
 pretext for Section 2(a) conduct; (iii) mandatory sanctions, export
 controls, or binding law; (iv) one non-commercial pre-release testing,
 red-teaming, or rollout window of up to 90 consecutive days from earliest
@@ -115,5 +115,5 @@ EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
 MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
 NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
-OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE
+OTHERWISE, ARISING OUT OF OR IN CONNECTION WITH THE WORK OR THE USE
 OR OTHER DEALINGS IN THE WORK.
