@@ -40,7 +40,7 @@ quality 100 不等于无损——JPEG 的 DCT 量化和色度抽样是算法级�
 
 ## 安装
 
-自己编译出 `ScreenTool.apk`（仓库不提供已签名包，理由见“关于检测”），然后：
+从 [Releases](https://github.com/cxy0741/ScreenTool/releases) 下载 `ScreenTool.apk`（v1.3，签名 `CN=Screen Encode`，SHA-256 写在发布说明里）；想自己编译见下面“编译”一节。然后：
 
 1. 安装 APK；
 2. LSPosed 管理器 → 模块 → 启用「屏幕工具」；
