@@ -38,8 +38,13 @@ find "$OUT/classes" -name "*.class" > "$OUT/classes.txt"
   --lib "$AJ" --output "$OUT/dex" @"$OUT/classes.txt"
 
 echo "[4/6] aapt2 link"
+RES=""
+if [ -d res ]; then
+  "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
+  RES="$OUT/res.zip"
+fi
 "$BT/aapt2" link -o "$OUT/pkg/base.apk" -I "$AJ" \
-  --manifest AndroidManifest.xml -A assets \
+  --manifest AndroidManifest.xml -A assets $RES \
   --min-sdk-version 29 --target-sdk-version 34
 
 echo "[5/6] 打包 + 对齐"
