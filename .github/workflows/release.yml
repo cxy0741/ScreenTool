@@ -1,0 +1,40 @@
+name: 发布 v1.3
+
+on:
+  push:
+    paths:
+      - .github/workflows/release.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载 APK 并校验
+        run: |
+          curl -fsSL -o ScreenTool.apk "https://aka.doubaocdn.com/s/1V0mqSAMl8"
+          echo "ed374da63fbe459d7bd810f1ecf8201ee3a6b481a868a2cd7f88c27a4742d484  ScreenTool.apk" | sha256sum -c -
+
+      - name: 创建 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          首个可安装版本。
+
+          - 适用：HyperOS 4.0.5 / Android 17，截屏 App 1.6.3.47（REDMI K80 实测）
+          - 作用：把系统截屏的 JPEG 输出改成无损 PNG，长截图、分辨率、EXIF 不动
+          - 开关：`settings put system screen_encode_png 1`（默认已开）
+
+          安装：LSPosed 启用「屏幕工具」，作用域只勾「截屏」，然后 `am force-stop com.miui.screenshot`
+
+          签名：CN=Screen Encode（中性 DN，后续版本覆盖安装不会冲突）
+          SHA-256: ed374da63fbe459d7bd810f1ecf8201ee3a6b481a868a2cd7f88c27a4742d484
+          EOF
+          if gh release view v1.3 > /dev/null 2>&1; then
+            echo "release v1.3 已存在，跳过"
+          else
+            gh release create v1.3 ScreenTool.apk --title "v1.3" --notes-file notes.md
+          fi
