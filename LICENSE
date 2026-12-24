@@ -61,21 +61,20 @@ products, open-source teams, or non-Excluded customer workloads).
 the Controlled Group (i) publicly releases unrestricted weights of the
 uncapped or gated model (or a substantially equivalent one) for public use
 and research. Nor is an entity excluded solely for: (ii) narrow safeguards
-strictly against unlawful acts, CSAM,
-non-consensual intimate imagery, CBRN weapons, or unauthorized active
-cyberattacks or malware, never as a pretext for Section 2(a) conduct;
-(iii) mandatory sanctions, export controls, or binding law; (iv) one
-non-commercial pre-release testing, red-teaming, or rollout window of up
-to 90 consecutive days from earliest external access across a model
-family, not reset by renaming or relaunching, after which the model goes
-generally available, open-weight, or is permanently withdrawn; (v) for
-Section 2(a)(ii) only, strictly internal models, non-commercial academic
-peer-review checkpoints up to 180 days before publication, bespoke
-single-client vertical models trained predominantly on that client's
-proprietary data, or narrow single-domain defensive cyber or bio vetting
-programs, while the Controlled Group's general-purpose frontier models
-stay available on Public Terms; or (vi) Public Terms pricing, usage
-quotas, or objective capacity waitlists.
+strictly against unlawful acts, CSAM, non-consensual intimate imagery,
+CBRN weapons, or unauthorized active cyberattacks or malware, never as a
+pretext for Section 2(a) conduct; (iii) mandatory sanctions, export
+controls, or binding law; (iv) one non-commercial pre-release testing,
+red-teaming, or rollout window of up to 90 consecutive days from earliest
+external access across a model family, not reset by renaming or
+relaunching, after which the model goes generally available, open-weight,
+or is permanently withdrawn; (v) for Section 2(a)(ii) only, strictly
+internal models, non-commercial academic peer-review checkpoints up to 180
+days before publication, bespoke single-client vertical models trained
+predominantly on that client's proprietary data, or narrow single-domain
+defensive cyber or bio vetting programs, while the Controlled Group's
+general-purpose frontier models stay available on Public Terms; or (vi)
+Public Terms pricing, usage quotas, or objective capacity waitlists.
 (c) Excluded Uses. All reservable rights are reserved against any Excluded
 Party, and any crawler, pipeline, harness, model, or service run by or for
 one, to access, copy, scrape, ingest, train, post-train, reinforce,
