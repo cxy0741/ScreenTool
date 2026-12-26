@@ -1,5 +1,12 @@
 # 更新记录
 
+## v1.4
+- 修复：编辑 / 裁切 / 标注 / 长截图保存失败
+  - 原因：v1.3 在 `Bitmap#compress` 这一层把 JPEG 入参硬改成 PNG，而 JPEG 分支下游是专用 EXIF/ICC 包装流，导致写出坏文件
+  - 改法：`Bitmap#compress` 只在入参已是 PNG 时处理（quality 100 + 可选 RGBA_F16）；编辑器与长截图改为 hook `DraftManager#isSavedAsPng` / `ScreenImageManager#isSavedAsPng`，从格式源头判定
+- `screen_encode_png_all` 含义变为“编辑/裁切/长截图也存 PNG”，默认关（关时保持系统原样 JPEG）
+- `build.sh` 修正签名后自检的文件名（`ScreenshotTuner.apk` → `ScreenTool.apk`）
+
 ## v1.3
 - 作用域声明双写：`assets/xposedscope`（纯文本）+ `res/values/arrays.xml`（`string-array` + meta-data 引用），兼容不同 LSPosed 版本
 - `build.sh` 支持资源编译（`aapt2 compile --dir res`）
