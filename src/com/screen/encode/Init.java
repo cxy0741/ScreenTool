@@ -50,6 +50,7 @@ public class Init implements IXposedHookLoadPackage {
             hookCtx();
             hookCompress();
             hookFormat(lp);
+            hookEditorPng(lp);
             hookWide(lp);
             info("ready " + lp.processName);
         } catch (Throwable t) {
@@ -104,12 +105,11 @@ public class Init implements IXposedHookLoadPackage {
                         if (!fPng) {
                             return;
                         }
+                        // 只在“本来就是 PNG”时动手：JPEG 那条路下游挂着 EXIF/ICC 专用流，
+                        // 在这一层把格式换掉会写出坏文件（编辑/裁切/长截图保存失败就是这么来的）。
                         Bitmap.CompressFormat fmt = (Bitmap.CompressFormat) p.args[0];
                         if (fmt != Bitmap.CompressFormat.PNG) {
-                            if (!fAll) {
-                                return;
-                            }
-                            p.args[0] = Bitmap.CompressFormat.PNG;
+                            return;
                         }
                         p.args[1] = 100;
                         if (!f16) {
@@ -166,6 +166,42 @@ public class Init implements IXposedHookLoadPackage {
             }
         }
         return -1;
+    }
+
+    /**
+     * 编辑/裁切/长截图的保存走相册编辑器那套，格式由 isSavedAsPng() 决定。
+     * 从源头判成 PNG，文件名、MIME、编码三处才会一致；
+     * 只在 Bitmap#compress 层硬改格式会写出“PNG 内容 + jpg 壳”，保存直接失败。
+     */
+    private void hookEditorPng(XC_LoadPackage.LoadPackageParam lp) {
+        String[] names = {
+                "com.miui.gallery.editor.photo.app.DraftManager",
+                "com.miui.gallery.editor.photo.scribbles.ScreenImageManager",
+        };
+        for (String n : names) {
+            Class<?> c = XposedHelpers.findClassIfExists(n, lp.classLoader);
+            if (c == null) {
+                continue;
+            }
+            Method m;
+            try {
+                m = c.getDeclaredMethod("isSavedAsPng");
+            } catch (Throwable t) {
+                continue;
+            }
+            if (m.getReturnType() != boolean.class) {
+                continue;
+            }
+            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam p) {
+                    reload(false);
+                    if (fPng && fAll) {
+                        p.setResult(Boolean.TRUE);
+                    }
+                }
+            });
+        }
     }
 
     private void hookWide(XC_LoadPackage.LoadPackageParam lp) {
