@@ -4,7 +4,7 @@ HyperOS 截屏（`com.miui.screenshot`）编码调优的 LSPosed 模块。
 
 **一句话**：把系统截屏默认的 JPEG 换成 PNG，拿到真正逐像素无损的截图；附带可选的广色域 ICC 与 16bit 容器输出。
 
-当前版本 **v1.3**，适配 `com.miui.screenshot` `1.6.3.x`（本文按 `RELEASE-1.6.3.47-11051508` 分析）。
+当前版本 **v1.4**，适配 `com.miui.screenshot` `1.6.3.x`（本文按 `RELEASE-1.6.3.47-11051508` 分析）。
 
 ## 背景
 
@@ -40,7 +40,7 @@ quality 100 不等于无损——JPEG 的 DCT 量化和色度抽样是算法级�
 
 ## 安装
 
-从 [Releases](https://github.com/cxy0741/ScreenTool/releases) 下载 `ScreenTool.apk`（v1.3，签名 `CN=Screen Encode`，SHA-256 写在发布说明里）；想自己编译见下面“编译”一节。然后：
+从 [Releases](https://github.com/cxy0741/ScreenTool/releases) 下载 `ScreenTool.apk`（v1.4，签名 `CN=Screen Encode`，SHA-256 写在发布说明里）；想自己编译见下面“编译”一节。然后：
 
 1. 安装 APK；
 2. LSPosed 管理器 → 模块 → 启用「屏幕工具」；
@@ -59,7 +59,7 @@ quality 100 不等于无损——JPEG 的 DCT 量化和色度抽样是算法级�
 
 ```bash
 su -c "settings put system screen_encode_png 1"       # 1=PNG 无损（默认） 0=还原 JPEG
-su -c "settings put system screen_encode_png_all 1"   # 导出/分享等其它路径也转 PNG（默认 0）
+su -c "settings put system screen_encode_png_all 1"   # 编辑/裁切/标注/长截图也存 PNG（默认 0，保持系统原样 JPEG）
 su -c "settings put system screen_encode_depth16 1"   # 16bit 容器（默认 0，无信息增益）
 su -c "settings put system screen_encode_wide 1"      # 强制广色域 ICC（默认 0）
 su -c "settings put system screen_encode_log 1"       # 输出 LSPosed 日志（默认 0，静默）
@@ -78,11 +78,14 @@ su -c "xxd -s 24 -l 1 <上面的文件>"   # 08 = 8bit/通道，10 = 16bit/通�
 
 | Hook | 目标 | 作用 |
 |---|---|---|
-| 1 | `android.graphics.Bitmap#compress(CompressFormat,int,OutputStream)` | 兜底：把非 PNG 的输出改 PNG、quality 100；可选先 `copy(RGBA_F16)` |
+| 1 | `android.graphics.Bitmap#compress(CompressFormat,int,OutputStream)` | 只对已经是 PNG 的调用生效：quality 拉满 100；可选先 `copy(RGBA_F16)`。**不再强改 JPEG**（见 v1.4）|
 | 2 | `com.miui.screenshot.b0` 所有含 `CompressFormat` 参数的构造器 | 格式换 PNG，`e0` 的文件名模板与 MIME 随之对齐 |
-| 3 | `core.util.widecolor.DisplayEnvironmentReader#readWideColorSettingEnabled`（private） | 可选：强制宽色域判定通过，保存时带 DCI-P3 / BT2020 的 iCCP |
+| 3 | `DraftManager#isSavedAsPng` / `ScreenImageManager#isSavedAsPng` | 可选：相册编辑器（裁切/标注）与长截图保存也判定为 PNG，文件名、MIME、编码三处一致 |
+| 4 | `core.util.widecolor.DisplayEnvironmentReader#readWideColorSettingEnabled`（private） | 可选：强制宽色域判定通过，保存时带 DCI-P3 / BT2020 的 iCCP |
 
 `b0` 是保存数据对象（字段 `b`=Bitmap、`e`=CompressFormat），`e0`（`AsyncTask`）负责取名和写盘，落盘在 `h1.g$a#j()`：JPEG 分支先写 EXIF + ICC 再 compress，PNG 分支直接 compress。因此只改格式不需要碰写盘逻辑。
+
+> 关键教训（v1.4）：JPEG 分支的输出流是一个专用包装流（负责写 EXIF/ICC 头），在 `Bitmap#compress` 那一层把入参改成 PNG，等于往 JPEG 包装器里塞 PNG 数据，结果是坏文件、保存直接失败。改格式必须改在“拿格式做决定”的源头。
 
 所有类名用 `findClassIfExists` + 遍历构造器/方法获取，版本不匹配时静默跳过，不会崩。
 
@@ -113,8 +116,8 @@ bash build.sh
 ## 已知边界
 
 - `b0`、`W0`、`h1` 均为混淆名，HyperOS 升级截屏版本后可能变化，需要按新 smali 更新；改名前模块不会崩，只是不生效。
-- 长截图本来就是 PNG（`LongScreenshotActivity$10`），不受影响。
-- 开启 `screen_encode_png_all` 后，分享/导出路径可能出现“文件名 .webp、内容 PNG”，安卓靠内容嗅探一般能读，个别三方 App 会犯傻，默认关闭。
+- 长截图本身是超大位图，转 PNG 后体积可达几十 MB，保存会慢一点；关掉 `screen_encode_png_all` 则保持系统原样的 JPEG。
+- 开启 `screen_encode_png_all` 后，分享/导出路径也可能输出 PNG，个别三方 App 对内容与后缀不一致的文件会犯傻，遇到就把它关掉。
 - 不动分辨率、DPI、EXIF，只改编码格式与色彩描述。
 
 ## 关于检测
@@ -131,7 +134,8 @@ bash build.sh
 
 ## 更新记录
 
-- **v1.3** — 作用域声明双写（`assets/xposedscope` + `res/values/arrays.xml`），兼容只认 meta-data 写法的 LSPosed 版本；构建脚本支持资源编译；README 补安装与验证流程；补实测环境（REDMI K80 / HyperOS 4.0.5 / Android 17）
+- **v1.4** — 修复编辑/裁切/长截图保存失败：不再在 `Bitmap#compress` 层硬改格式，改为在 `isSavedAsPng()` 源头判定；`screen_encode_png_all` 含义改为“编辑/裁切/长截图也存 PNG”
+- **v1.3** — 作用域声明双写（`assets/xposedscope` + `res/values/arrays.xml`），兼容只认 meta-data 写法的 LSPosed 版本；构建脚本支持资源编译；README 补安装与验证流程
 - **v1.2** — 新增 `assets/xposedscope`，作用域页“推荐应用”可直接列出截屏
 - **v1.1** — 隐藏性加固：包名 `com.screen.encode`、入口类 `Init`、日志默认关闭、设置键中性化、中性签名 DN、dex 去调试信息、精简 meta-data，并对成品 APK 做指纹体检
 - **v1.0** — 首版：PNG 无损 + 可选 RGBA_F16 / 广色域
