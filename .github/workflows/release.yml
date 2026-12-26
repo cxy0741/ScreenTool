@@ -1,4 +1,4 @@
-name: 发布 v1.3
+name: 发布 v1.4
 
 on:
   push:
@@ -15,25 +15,23 @@ jobs:
     steps:
       - name: 下载 APK 并校验
         run: |
-          curl -fsSL -o ScreenTool.apk "https://aka.doubaocdn.com/s/1V0mqSAMl8"
-          echo "ed374da63fbe459d7bd810f1ecf8201ee3a6b481a868a2cd7f88c27a4742d484  ScreenTool.apk" | sha256sum -c -
+          curl -fsSL -o ScreenTool.apk "https://aka.doubaocdn.com/s/N6lUOC9Nna"
+          echo "e305baa71fa84498ee18156a9289a9acc2ad5a261898ea47d212c88d1282108c  ScreenTool.apk" | sha256sum -c -
 
       - name: 创建 Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<'EOF'
-          首个可安装版本。
+          修复：编辑、裁切、长截图保存失败。
 
-          - 适用：HyperOS 4.0.5 / Android 17，截屏 App 1.6.3.47（REDMI K80 实测）
-          - 作用：把系统截屏的 JPEG 输出改成无损 PNG，长截图、分辨率、EXIF 不动
-          - 开关：`settings put system screen_encode_png 1`（默认已开）
+          - 原因：旧版在 `Bitmap.compress` 这一层硬把 JPEG 改成 PNG，而那条路下游挂着 JPEG 专用的 EXIF/ICC 输出流，写出来是坏文件
+          - 现在只在格式源头改：截屏保存、相册编辑器（裁切/标注）、长截图各自判定为 PNG，文件名、MIME、编码三处一致
+          - `screen_encode_png_all` 含义变为「编辑/裁切/长截图也存 PNG」，默认关（关时保持系统原样的 JPEG，最稳）
 
-          安装：LSPosed 启用「屏幕工具」，作用域只勾「截屏」，然后 `am force-stop com.miui.screenshot`
-
-          签名：CN=Screen Encode（中性 DN，后续版本覆盖安装不会冲突）
-          SHA-256: ed374da63fbe459d7bd810f1ecf8201ee3a6b481a868a2cd7f88c27a4742d484
+          适用：HyperOS 4.0.5 / Android 17，截屏 1.6.3.47（REDMI K80 实测）
+          SHA-256: e305baa71fa84498ee18156a9289a9acc2ad5a261898ea47d212c88d1282108c
           EOF
-          gh release view v1.3 --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
-            && echo "release v1.3 已存在，跳过" \
-            || gh release create v1.3 ScreenTool.apk --repo "$GITHUB_REPOSITORY" --title "v1.3" --notes-file notes.md
+          gh release view v1.4 --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            && echo "release v1.4 已存在，跳过" \
+            || gh release create v1.4 ScreenTool.apk --repo "$GITHUB_REPOSITORY" --title "v1.4" --notes-file notes.md
